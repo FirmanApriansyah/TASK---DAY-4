@@ -21,12 +21,10 @@ export class BlockchainService {
       transport: http('https://api.avax-test.network/ext/bc/C/rpc'),
     });
 
-    // GANTI dengan address hasil deploy Day 2
     this.contractAddress =
       '0x187a9d053534bc347367c6790fdb8da49ecaccb6' as `0x${string}`;
   }
 
-  // 🔹 Read latest value
   async getLatestValue(): Promise<ApiResponseDto<{ value: string }>> {
     try {
       const value: bigint = (await this.client.readContract({
@@ -48,7 +46,6 @@ export class BlockchainService {
     }
   }
 
-  // 🔹 Read ValueUpdated events with pagination
   async getValueUpdatedEvents(
     fromBlock: number,
     toBlock: number,
@@ -56,7 +53,6 @@ export class BlockchainService {
     limit: number = 10,
   ): Promise<PaginatedResponseDto<any[]>> {
     try {
-      // Validate block range
       const blockRange = toBlock - fromBlock;
       if (blockRange < 0) {
         throw new BadRequestException(
@@ -64,7 +60,6 @@ export class BlockchainService {
         );
       }
 
-      // RPC restriction: max 2048 blocks per request
       const MAX_BLOCKS = 2048;
       if (blockRange > MAX_BLOCKS) {
         throw new BadRequestException(
@@ -72,7 +67,6 @@ export class BlockchainService {
         );
       }
 
-      // Fetch events
       const events = await this.client.getLogs({
         address: this.contractAddress,
         event: {
@@ -90,7 +84,6 @@ export class BlockchainService {
         toBlock: BigInt(toBlock),
       });
 
-      // Format events
       const formattedEvents = events.map((event) => ({
         blockNumber: event.blockNumber?.toString(),
         value: event.args.newValue?.toString(),
@@ -98,7 +91,6 @@ export class BlockchainService {
         logIndex: event.logIndex,
       }));
 
-      // Paginate results
       const totalItems = formattedEvents.length;
       const totalPages = Math.ceil(totalItems / limit);
       const startIndex = (page - 1) * limit;
@@ -127,7 +119,6 @@ export class BlockchainService {
     }
   }
 
-  // 🔹 Centralized RPC Error Handler
   private handleRpcError(error: unknown): never {
     const message = error instanceof Error ? error.message : String(error);
 
